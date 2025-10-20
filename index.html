@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Delhi Court Cause List Downloader</title>
+<style>
+body { font-family: Arial; background: #f6f8fb; padding: 40px; }
+h2 { color: #004aad; }
+label { display: block; margin-top: 15px; font-weight: bold; }
+input, button { padding: 8px; margin-top: 5px; width: 250px; border-radius: 6px; border: 1px solid #ccc; }
+button { background: #004aad; color: white; border: none; cursor: pointer; }
+#links { margin-top: 20px; }
+a { display: block; margin-top: 5px; color: #004aad; text-decoration: none; }
+</style>
+</head>
+<body>
+<h2>🏛 Delhi Court Cause List Downloader</h2>
+
+<label>Select Date:</label>
+<input type="date" id="date">
+<br>
+<button onclick="fetchLinks()">Get All Cause Lists</button>
+<button onclick="downloadAll()">Download All as ZIP</button>
+
+<div id="links"></div>
+
+<script>
+async function fetchLinks() {
+  const date = document.getElementById("date").value;
+  const linksDiv = document.getElementById("links");
+  const statusDiv = document.getElementById("status");
+
+  if (!date) { alert("Please select a date!"); return; }
+
+  linksDiv.innerHTML = "";
+  statusDiv.textContent = "⏳ Fetching cause list PDFs... please wait.";
+
+  try {
+    const res = await fetch(`/fetch_links?date=${date}`);
+    const data = await res.json();
+
+    if (data.error) {
+      alert(data.error);
+      statusDiv.textContent = "";
+      return;
+    }
+
+    if (data.length === 0) {
+      linksDiv.innerHTML = "❌ No PDFs found for the selected date.";
+      statusDiv.textContent = "";
+      return;
+    }
+
+    // Build a table of results
+    let html = `
+      <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;">
+        <tr style="background:#004aad;color:white;">
+          <th style="width:40px;">#</th>
+          <th>PDF Name</th>
+          <th style="width:120px;">Action</th>
+        </tr>
+    `;
+
+    data.forEach((l, i) => {
+      html += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${l.name}</td>
+          <td>
+            <a href="${l.url}" target="_blank">🔗 Open</a> |
+            <a href="${l.url}" download>⬇️ Download</a>
+          </td>
+        </tr>
+      `;
+    });
+
+    html += "</table>";
+    linksDiv.innerHTML = html;
+    statusDiv.textContent = `✅ Found ${data.length} PDF link(s).`;
+
+  } catch (err) {
+    console.error(err);
+    linksDiv.innerHTML = "⚠️ Error fetching cause list. Try again.";
+    statusDiv.textContent = "";
+  }
+}
+
+function downloadAll() {
+  const date = document.getElementById("date").value;
+  if (!date) { alert("Please select a date!"); return; }
+  const statusDiv = document.getElementById("status");
+  statusDiv.textContent = "📦 Preparing ZIP file... please wait.";
+  window.location = `/download_all?date=${date}`;
+}
+</script>
+</body>
+</html>
